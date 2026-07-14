@@ -4,6 +4,7 @@ import {
   AlertTriangle, XCircle, Info, Github, FolderUp, Play, X, ZoomIn, ZoomOut, Maximize2,
   KeyRound, Loader2, ChevronRight, FileText, Search, GitBranch, Sparkles
 } from "lucide-react";
+import { ROMY_FILES } from "./romy-files.js";
 
 /* ------------------------------------------------------------------ */
 /* Design tokens — palette is functional: hue encodes node type        */
@@ -399,7 +400,12 @@ function validateProject(project, edges) {
     let m; const re = new RegExp(refRe.source, "gi");
     while ((m = re.exec(s.body))) {
       const t = m[1].toLowerCase();
-      if (!names.has(t) && !["them", "the", "each", "another", "a"].includes(t))
+      if (!names.has(t)
+          && !["them", "the", "each", "another", "a"].includes(t)
+          // `trusted` / `untrusted` / `training-use` are model-router provider
+          // trust classes (model-router.ts: trustedForSensitive / trainingUse),
+          // not agents — "routes to trusted endpoints" is prose, not a delegation.
+          && !["trusted", "untrusted", "training-use"].includes(t))
         w.push({ level: "error", nodeId: s.id, msg: `${s.name} delegates to \`${m[1]}\`, but no agent or skill with that name exists — this is the #1 way pipelines break.` });
     }
   }
@@ -1431,7 +1437,7 @@ function LoadingOverlay({ loading }) {
 
 /* ---------------- empty state ---------------- */
 
-function EmptyState({ error, onDemo, onUploadClick, onZipClick, onExample }) {
+function EmptyState({ error, onDemo, onRomy, onUploadClick, onZipClick, onExample }) {
   return (
     <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
       <div className="pointer-events-auto max-w-[560px] px-6 text-center flex flex-col items-center">
@@ -1452,8 +1458,11 @@ function EmptyState({ error, onDemo, onUploadClick, onZipClick, onExample }) {
           </div>
         )}
         <div className="flex items-center gap-2.5 mt-6 flex-wrap justify-center">
-          <button onClick={onDemo} className="flex items-center gap-2 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-[#06251A] afv-mono text-[11.5px] font-semibold tracking-wide px-4 py-2.5">
-            <Play size={13} /> LOAD DEMO HARNESS
+          <button onClick={onRomy} className="flex items-center gap-2 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-[#06251A] afv-mono text-[11.5px] font-semibold tracking-wide px-4 py-2.5">
+            <Sparkles size={13} /> LOAD ROMY ECOSYSTEM
+          </button>
+          <button onClick={onDemo} className="flex items-center gap-2 rounded-lg border border-slate-600 hover:border-slate-400 text-slate-300 afv-mono text-[11.5px] tracking-wide px-4 py-2.5">
+            <Play size={13} /> DEMO HARNESS
           </button>
           <button onClick={onZipClick} className="flex items-center gap-2 rounded-lg border border-slate-600 hover:border-slate-400 text-slate-300 afv-mono text-[11.5px] tracking-wide px-4 py-2.5">
             <FolderUp size={13} /> UPLOAD ZIP
@@ -1510,6 +1519,12 @@ export default function AgentFlowVisualizer() {
     setPositions(pos); setSize(sz); setSelected(null); setShowWarn(false);
     requestAnimationFrame(() => fitView(sz));
   }, [graph, fitView]);
+
+  /* auto-load the Romy ecosystem for headless/deep-link capture (?romy) */
+  useEffect(() => {
+    if (typeof window !== "undefined" && (window.__ROMY_AUTOLOAD || new URLSearchParams(window.location.search).has("romy"))) loadRomy();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /* wheel zoom (non-passive so preventDefault works) */
   useEffect(() => {
@@ -1575,6 +1590,10 @@ export default function AgentFlowVisualizer() {
   const loadDemo = () => {
     setError(null);
     setBundle({ files: DEMO_FILES.map(f => ({ ...f, kind: classifyPath(f.path) })), meta: { owner: "demo", repo: "loomline", branch: "main", source: "demo", treeCount: DEMO_FILES.length, skillSupport: 0, claudeExtras: 0 } });
+  };
+  const loadRomy = () => {
+    setError(null);
+    setBundle({ files: ROMY_FILES.map(f => ({ ...f, kind: classifyPath(f.path) })), meta: { owner: "romy", repo: "romy-ecosystem", branch: "main", source: "romy", treeCount: ROMY_FILES.length, skillSupport: 0, claudeExtras: 0 } });
   };
   const onZip = (e) => {
     const f = e.target.files?.[0];
@@ -1697,7 +1716,7 @@ export default function AgentFlowVisualizer() {
             </div>
           )}
           {!showGraph && !loading && (
-            <EmptyState error={emptyMsg || error} onDemo={loadDemo} onUploadClick={() => fileRef.current?.click()} onZipClick={() => zipRef.current?.click()}
+            <EmptyState error={emptyMsg || error} onDemo={loadDemo} onRomy={loadRomy} onUploadClick={() => fileRef.current?.click()} onZipClick={() => zipRef.current?.click()}
               onExample={() => { setInput("wshobson/agents"); }} />
           )}
           {showGraph && error && (

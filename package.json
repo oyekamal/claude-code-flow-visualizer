@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:romy": "node romy/build-harness.mjs && node romy/build-standalone.mjs",
+    "check:romy": "node --test romy/standalone.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -15,6 +17,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
+    "esbuild": "^0.25.12",
     "vite": "^6.0.0"
   }
 }
